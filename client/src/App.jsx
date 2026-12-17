@@ -3,15 +3,16 @@ import { formatPrice, basketTotal, filterFabric } from "./utils";
 
 export function FabricCard({ fabric, onAdd, onDelete }) {
     return (
-        <li className="card">
+        <li className="card rounded-lg p-4 shadow bg-white">
             <h3>{fabric.name}</h3>
             <p>{formatPrice(fabric.price)}</p>
             <span>{fabric.status}</span>
-            {/* TODO: if the fabric is not in stock, show a "Sold out" badge */}
+            {!fabric.inStock && <span className="ml-2 text-red-600 font-semibold">Sold out</span>}
             <div>
-                <button onClick={onAdd(fabric)}>Add to basket</button>
-                {/* TODO: the Add button must be disabled when the fabric is not in stock */}
-                <button aria-label={"Delete " + fabric.name} onClick={() => onDelete(fabric)}>
+                <button type="button" disabled={!fabric.inStock} onClick={() => onAdd(fabric)}>
+                    Add to basket
+                </button>
+                <button type="button" aria-label={"Delete " + fabric.name} onClick={() => onDelete(fabric)}>
                     ✕
                 </button>
             </div>
@@ -25,35 +26,53 @@ export default function App({ api }) {
     const [search, setSearch] = useState("");
     const [name, setName] = useState("");
     const [price, setPrice] = useState("");
-    // TODO: add state for loading and for an error message
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         async function load() {
+            setLoading(true);
+            setError("");
             try {
                 const data = await api.getFabric();
                 setFabric(data);
             } catch (err) {
-                // nothing happens when it fails
+                setError("Could not load fabrics");
+            } finally {
+                setLoading(false);
             }
         }
         load();
     }, [api]);
 
     function addToBasket(item) {
-        basket.push({ fabric: item, yards: 1 });
-        setBasket(basket);
+        setBasket((prev) => {
+            const existing = prev.find((line) => line.fabric._id === item._id);
+            if (existing) {
+                return prev.map((line) =>
+                    line.fabric._id === item._id
+                        ? { ...line, yards: line.yards + 1 }
+                        : line
+                );
+            }
+            return [...prev, { fabric: item, yards: 1 }];
+        });
     }
 
     async function addFabric(event) {
         event.preventDefault();
-        const created = await api.addFabric({ name: name, price: price });
-        setFabric([created, ...fabric]);
-        // TODO: ignore empty names, trim the name, send the price as a Number, clear the inputs
+        const trimmed = name.trim();
+        if (!trimmed) return;
+        const created = await api.addFabric({ name: trimmed, price: Number(price) });
+        setFabric((prev) => [created, ...prev]);
+        setName("");
+        setPrice("");
     }
 
     async function deleteFabric(item) {
         await api.removeFabric(item._id);
-        // TODO: remove the fabric from the list AND from the basket
+        setFabric((prev) => prev.filter((f) => f._id !== item._id));
+        setBasket((prev) => prev.filter((line) => line.fabric._id !== item._id));
     }
 
     const visible = filterFabric(fabric, search);
@@ -72,25 +91,36 @@ export default function App({ api }) {
 
             <div>
                 <label htmlFor="search">Search fabrics</label>
-                <input id="search" onChange={(e) => setSearch(e.target.value)} />
+                <input id="search" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
 
-            {/* TODO: show the error message, the "Loading..." text, and "No fabrics match your search." */}
-            <ul id="fabric">
+            {error && <p role="alert">{error}</p>}
+            {loading && <p>Loading...</p>}
+            {!loading && !error && visible.length === 0 && <p>No fabrics match your search.</p>}
+
+            <ul id="fabric" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {visible.map((item) => (
-                    <FabricCard fabric={item} onAdd={addToBasket} onDelete={deleteFabric} />
+                    <FabricCard key={item._id} fabric={item} onAdd={addToBasket} onDelete={deleteFabric} />
                 ))}
             </ul>
 
             <section id="basket">
                 <h2>Your basket</h2>
-                <ul>
-                    {basket.map((line) => (
-                        <li>{line.fabric.name} x {line.yards} yd</li>
-                    ))}
-                </ul>
+                {basket.length === 0 ? (
+                    <p>Your basket is empty.</p>
+                ) : (
+                    <ul>
+                        {basket.map((line) => (
+                            <li key={line.fabric._id}>
+                                {line.fabric.name} x {line.yards} yd
+                            </li>
+                        ))}
+                    </ul>
+                )}
                 <p>Total: {formatPrice(basketTotal(basket))}</p>
-                {/* TODO: "Your basket is empty." when there is nothing in it, and a "Clear basket" button */}
+                <button type="button" onClick={() => setBasket([])}>
+                    Clear basket
+                </button>
             </section>
         </div>
     );

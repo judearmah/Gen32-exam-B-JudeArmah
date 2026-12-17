@@ -2,6 +2,13 @@
 export function createApi(baseUrl) {
     async function request(path, options) {
         const response = await fetch(baseUrl + path, options);
+        if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            throw new Error(data.error || "Request failed");
+        }
+        if (response.status === 204) {
+            return null;
+        }
         return response.json();
     }
 
@@ -10,6 +17,7 @@ export function createApi(baseUrl) {
         addFabric: (data) =>
             request("/api/fabrics", {
                 method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(data),
             }),
         removeFabric: (id) => request("/api/fabrics/" + id, { method: "DELETE" }),
