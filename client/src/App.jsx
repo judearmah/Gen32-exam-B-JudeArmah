@@ -125,3 +125,4 @@ export default function App({ api }) {
         </div>
     );
 }
+// End of App component

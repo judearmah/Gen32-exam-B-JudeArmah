@@ -14,3 +14,4 @@ export function filterFabric(list, text) {
     if (!query) return list;
     return list.filter((fabric) => fabric.name.toLowerCase().includes(query));
 }
+// End of helper functions

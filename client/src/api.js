@@ -23,3 +23,4 @@ export function createApi(baseUrl) {
         removeFabric: (id) => request("/api/fabrics/" + id, { method: "DELETE" }),
     };
 }
+// End of API helper

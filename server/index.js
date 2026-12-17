@@ -17,3 +17,4 @@ mongoose
         console.error("Database connection failed:", error.message);
         process.exit(1);
     });
+// Server entry point

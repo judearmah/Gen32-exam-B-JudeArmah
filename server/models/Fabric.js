@@ -28,3 +28,4 @@ const fabricSchema = new mongoose.Schema(
 );
 
 export default mongoose.model("Fabric", fabricSchema);
+// Fabric model
